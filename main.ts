@@ -14,11 +14,19 @@
 //   anchored VWAP from the 4 Dec 23:00 capitulation candle (typical price x volume, 23 hourly bars,
 //            148,440 BTC): 43,702.68
 //
-// Thesis: after a capitulation, a thin weekend trades the box around the volume-weighted price of
-// everything bought since the wick, so Sunday's close settles on that anchor. The number is the
-// anchor itself, rounded to the dollar, so price and reason are one mechanism.
+// Review (agy), accepted: 7 Dec 2026 is a Monday, not a weekend day, and "42,000 held three times"
+// was wrong: the 5 Dec 13:00 hour swept to 40,832.87. Rebuilt on that sweep.
+// Refreshed snapshot, 2026-12-05T22:27:47Z (same Binance source, 1h klines from 5 Dec 13:00):
+//   sweep:   5 Dec 13:00 low 40,832.87, the low of the whole move from 59.7k
+//   reclaim: every hourly close since the sweep >= 42,256.06 (one wick to 41,987.84 at 15:00);
+//            last close 43,715.40
+//   VWAP anchored to the sweep candle (typical price x volume, 10 hourly bars, 39,334 BTC): 42,939.09
 //
-// Candidates drafted:
+// Thesis: a sweep below the obvious 42,000 stops that is bought straight back (a reclaim) marks the
+// low; price then trades around the average cost of everyone who bought since the sweep, and that
+// anchor is where Monday's close settles. The number is the anchor itself, rounded to the dollar.
+//
+// Candidates drafted for pass 1 (superseded):
 //   1. "$40,000 — the crash finishes the job." (round, slogan)
 //   2. "$46,150 — a weekend short squeeze reclaims the 4 Dec close." (catalyst unproven; volume is falling)
 //   3. "$42,480 — lower highs drift it back to the 42,000 floor." (plausible; number sits beside the reason)
@@ -32,29 +40,29 @@ const MAX_CHARS = 240;
 
 /** Snapshot the call is computed from; refresh before the deadline. */
 const SNAPSHOT = {
-  at: "2026-12-05T21:43:26Z",
-  spot: 43_781.37,
-  floor: 42_000,
-  cap: 45_000,
-  anchoredVwap: 43_702.68,
+  at: "2026-12-05T22:27:47Z",
+  spot: 43_715.40,
+  sweepLow: 40_832.87,      // 5 Dec 13:00 hourly low
+  reclaimLevel: 42_000,     // the stop level the sweep ran and price bought back
+  minCloseSinceSweep: 42_256.06,
+  sweepAnchoredVwap: 42_939.09,
 } as const;
 
-const price = Math.round(SNAPSHOT.anchoredVwap);
+const price = Math.round(SNAPSHOT.sweepAnchoredVwap);
 const usd = (n: number): string => "$" + n.toLocaleString("en-US");
 
-// Pass 2, after re-reading criteria 3 and 5: say why the box is real (each edge held three times,
-// volume down ~93% from the crash hour), name the date instead of "Sunday", and anchor the VWAP to a
-// checkable print ("the 4 Dec $42,000 low") rather than the jargon "capitulation wick".
-const VOLUME_DROP_PCT = 90; // 21,450 -> ~1,550 BTC an hour is -93%; stated conservatively
 const text =
-  `${usd(price)}: with weekend volume down ${VOLUME_DROP_PCT}%, BTC stays boxed between the ` +
-  `${usd(SNAPSHOT.floor)} floor and ${usd(SNAPSHOT.cap)} cap, each held three times, and closes ` +
-  `7 Dec on the VWAP anchored to the 4 Dec ${usd(SNAPSHOT.floor)} low.`;
+  `${usd(price)}: after the 5 Dec sweep to ${usd(Math.round(SNAPSHOT.sweepLow))}, BTC reclaimed ` +
+  `${usd(SNAPSHOT.reclaimLevel)} on every hourly close since, and closes 7 Dec on the VWAP anchored ` +
+  `to that sweep low.`;
 
 function check(t: string): void {
   const chars = [...t].length;
+  if (/[\r\n]/.test(t)) throw new Error("must be one line");
   if (t.trim().length === 0 || chars > MAX_CHARS) throw new Error(`fails the gate: ${chars} chars`);
-  if (price <= SNAPSHOT.floor || price >= SNAPSHOT.cap) throw new Error("call left its own box");
+  // The sentence's claims must still be true of the snapshot it was built from.
+  if (SNAPSHOT.minCloseSinceSweep <= SNAPSHOT.reclaimLevel) throw new Error("reclaim no longer holds");
+  if (price <= SNAPSHOT.reclaimLevel) throw new Error("call sits below its own reclaim level");
 }
 
 check(text);
