@@ -42,10 +42,14 @@ const SNAPSHOT = {
 const price = Math.round(SNAPSHOT.anchoredVwap);
 const usd = (n: number): string => "$" + n.toLocaleString("en-US");
 
+// Pass 2, after re-reading criteria 3 and 5: say why the box is real (each edge held three times,
+// volume down ~93% from the crash hour), name the date instead of "Sunday", and anchor the VWAP to a
+// checkable print ("the 4 Dec $42,000 low") rather than the jargon "capitulation wick".
+const VOLUME_DROP_PCT = 90; // 21,450 -> ~1,550 BTC an hour is -93%; stated conservatively
 const text =
-  `${usd(price)}: with weekend volume drained, BTC stays boxed between the ${usd(SNAPSHOT.floor)} ` +
-  `floor and the ${usd(SNAPSHOT.cap)} cap and closes Sunday on the VWAP anchored to the 4 Dec ` +
-  `capitulation wick.`;
+  `${usd(price)}: with weekend volume down ${VOLUME_DROP_PCT}%, BTC stays boxed between the ` +
+  `${usd(SNAPSHOT.floor)} floor and ${usd(SNAPSHOT.cap)} cap, each held three times, and closes ` +
+  `7 Dec on the VWAP anchored to the 4 Dec ${usd(SNAPSHOT.floor)} low.`;
 
 function check(t: string): void {
   const chars = [...t].length;
